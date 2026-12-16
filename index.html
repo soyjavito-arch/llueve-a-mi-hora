@@ -53,16 +53,16 @@ section{margin-top:24px}
 .hours{display:grid;gap:3px;max-width:760px}
 .hday{font-weight:600;text-transform:capitalize;margin:10px 0 2px;color:var(--mut);font-size:14px}
 .hday:first-child{margin-top:0}
-.h{display:grid;grid-template-columns:4.2em 30px 3em minmax(0,1fr) 3.2em 4.3em 4.8em;gap:8px;align-items:center;text-align:start;background:var(--card);border-radius:8px;padding:4px 10px;border:2px solid transparent;cursor:pointer;color:var(--ink);font:inherit;width:100%;min-height:40px}
-.h.sel{border-color:#fff}
+.h{display:grid;grid-template-columns:4.2em 30px 3em minmax(0,1fr) 7.6em 4.8em;gap:8px;align-items:center;text-align:start;background:#fff;border-radius:8px;padding:4px 10px;border:2px solid transparent;cursor:pointer;color:#0a2540;font:inherit;width:100%;min-height:40px}
+.h.sel{border-color:var(--pink)}
 .h svg{width:28px;height:28px}
 .h .tm{font-weight:600}
 .h .t{font-weight:600}
-.h small{font-size:13px;color:#fff;opacity:.85}
-.h .pb{height:8px;border-radius:4px;background:rgba(0,0,0,.25);overflow:hidden}.h .pb i{display:block;height:100%;background:#fff}
-@media(max-width:480px){.h{grid-template-columns:3.6em 26px 2.6em minmax(0,1fr) 2.9em 3.9em;gap:6px;padding:4px 8px}.h .wd{display:none}}
-.two .h{grid-template-columns:7em 30px 3em minmax(0,1fr) 3.2em 4.3em 4.8em}
-@media(max-width:480px){.two .h{grid-template-columns:6.2em 26px 2.6em minmax(0,1fr) 2.9em 3.9em}}
+.h small{font-size:13px;color:#4a5d73}
+.h .pb{height:8px;border-radius:4px;background:#e3eaf2;overflow:hidden}.h .pb i{display:block;height:100%;background:#3fa9f5}
+@media(max-width:480px){.h{grid-template-columns:3.6em 26px 2.6em minmax(0,1fr) 6.8em;gap:6px;padding:4px 8px}.h .wd{display:none}}
+.two .h{grid-template-columns:7em 30px 3em minmax(0,1fr) 7.6em 4.8em}
+@media(max-width:480px){.two .h{grid-template-columns:6.2em 26px 2.6em minmax(0,1fr) 6.8em}}
 .rain{color:var(--sky)}
 .days{display:grid;gap:8px}
 .d{background:var(--card);border-radius:12px;padding:8px 10px}
@@ -73,17 +73,22 @@ section{margin-top:24px}
 .fr{display:grid;grid-template-columns:repeat(var(--n,8),minmax(0,1fr));gap:3px}
 .wide .fr{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}
 .wide .f{flex:0 0 52px;scroll-snap-align:start}
-.f{border-radius:8px;padding:4px 2px;text-align:center;font-size:13px;line-height:1.25;background:rgba(255,255,255,.05);border:2px solid transparent}
-.f .hr{display:block;font-size:12px;color:var(--mut)}
+.f{border-radius:8px;padding:4px 2px;text-align:center;font-size:13px;line-height:1.25;background:#fff;color:#0a2540;border:2px solid transparent}
+.f .hr{display:block;font-size:12px;color:#4a5d73}
 .f svg{width:26px;height:26px;display:block;margin:0 auto}
 .f b{font-size:14px}
-.r0{background:rgba(47,191,113,.30)!important}.r1{background:#ffc590!important;color:#2b1600!important}
-.r1 .rain,.r1 small,.r1 .hr,.r1 b,.r1 .t,.r1 .tm{color:#2b1600!important;opacity:1}
-.h.r1 .pb{background:rgba(0,0,0,.15)}.h.r1 .pb i{background:#2b1600}.r2{background:rgba(255,70,70,.50)!important}
-.f .rain,.h .rain{color:#fff}
+.rc{display:inline-block;border-radius:6px;padding:2px 6px;font-size:13px;font-weight:600;line-height:1.25;text-align:center}
+.f .rc{display:block;margin:3px 2px 0;padding:2px 1px;font-size:12px}
+.r0 .rc,.legend2 i.r0{background:#bfeccf;color:#0b3d22}
+.r1 .rc,.legend2 i.r1{background:#ffd3a8;color:#4a2400}
+.r2 .rc,.legend2 i.r2{background:#ffb1b1;color:#5a0000}
+.f svg path,.h svg path{stroke:#8ea0b5;stroke-width:1.2}
+
+
+
 .legend2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:0 0 10px}
 .legend2 span{display:flex;align-items:center;gap:6px}.legend2 i{width:16px;height:16px;border-radius:4px;display:inline-block}
-.f.cls{border-color:var(--sky)}
+.f.cls{border-color:var(--pink)}
 .f.past{opacity:.4}
 @media(max-width:640px){.days:not(.wide) .f{font-size:11px}.days:not(.wide) .f b{font-size:12px}.days:not(.wide) .f svg{width:20px;height:20px}.days:not(.wide) .f .hr{font-size:10px}}
 .err{background:var(--pink);color:#000;padding:12px;border-radius:10px;display:none;margin:8px 0}
@@ -286,7 +291,7 @@ function render(){
   const code=Math.max(...ix.map(x=>h.weather_code[x]??0)),temp=h.temperature_2m[i],wind=Math.max(...ix.map(x=>h.wind_speed_10m[x]??0));
   const lab=(s0?hh(t):'Ahora')+(hs==2?'–'+hh(h.time[Math.min(i+2,h.time.length-1)]):'');
   const dl=fmtDay(t,{weekday:'long',day:'numeric'}),head=dl!==lastDay?`<div class="hday">${k==0?'Hoy, ':''}${dl}</div>`:'';lastDay=dl;
-  return head+`<button class="h r${rk}${sel>=s0&&sel<s0+n2?' sel':''}" data-k="${s0}" data-n="${n2}" aria-label="${lab}"><span class="tm">${lab}</span>${icon(rainy(code,rk),h.is_day[i])}<span class="t">${r(temp)}°</span><span class="pb"><i style="width:${p}%"></i></span><small>${r(p)}%</small><small>${mm.toFixed(1)} mm</small><small class="wd">${r(wind)} km/h</small></button>`}).join('');
+  return head+`<button class="h r${rk}${sel>=s0&&sel<s0+n2?' sel':''}" data-k="${s0}" data-n="${n2}" aria-label="${lab}"><span class="tm">${lab}</span>${icon(rainy(code,rk),h.is_day[i])}<span class="t">${r(temp)}°</span><span class="pb"><i style="width:${p}%"></i></span><span class="rc">${r(p)}% · ${mm.toFixed(1)} mm</span><small class="wd">${r(wind)} km/h</small></button>`}).join('');
  const today=c.time.slice(0,10),dk=Math.max(0,d.time.indexOf(today));
  for(const k in d)if(Array.isArray(d[k]))d[k]=d[k].slice(dk);
  const lo=Math.min(...d.temperature_2m_min),hi=Math.max(...d.temperature_2m_max),sp=hi-lo||1;
@@ -303,7 +308,7 @@ function render(){
   const tv=ix.map(i=>h.temperature_2m[i]),tmin=Math.min(...tv),tmax=Math.max(...tv);
   const codes=ix.map(i=>h.weather_code[i]).filter(ok),code=codes.length?Math.max(...codes.filter(x=>x<45||x>48),...(codes.every(x=>x>=45&&x<=48)?[45]:[0])):3;
   const mid=ix[ix.length>>1],risk=riskOf(mm,pr??0),ic=rainy(code,risk);
-  return `<div class="f r${risk}${past?' past':''}${isCls?' cls':''}" data-a="${a}" title="${a}:00–${b}:00 · ${esc(DESC[code]||'')}">${lab}${icon(ic,h.is_day[mid])}<b>${r(tmin)==r(tmax)?r(tmax):r(tmin)+'–'+r(tmax)}°</b><br><span class="rain">${pr==null?'':r(pr)+'%'}${mm>=0.1?'<br>'+mm.toFixed(1)+' mm':''}</span></div>`};
+  return `<div class="f r${risk}${past?' past':''}${isCls?' cls':''}" data-a="${a}" title="${a}:00–${b}:00 · ${esc(DESC[code]||'')}">${lab}${icon(ic,h.is_day[mid])}<b>${r(tmin)==r(tmax)?r(tmax):r(tmin)+'–'+r(tmax)}°</b><span class="rc">${pr==null?'–':r(pr)+'%'}<br>${mm.toFixed(1)} mm</span></div>`};
  $('days').innerHTML=d.time.map((t,i)=>`<div class="d${i>=7?' far':''}"><div class="dh">${icon(d.weather_code[i])}<span class="n">${i?fmtDay(t):'Hoy'}</span><span class="tot"><b>${r(d.temperature_2m_min[i])}° / ${r(d.temperature_2m_max[i])}°</b> · <span class="rain">${(d.precipitation_sum[i]??0).toFixed(1)} mm</span></span></div><div class="fr">${FR.map(f=>band(t,f[0],f[1])).join('')}</div></div>`).join('');
  // en franjas de 1-2 h, cada fila arranca en la hora actual (hoy), la de la clase, o las 7:00
  if(fs<3)document.querySelectorAll('#days .fr').forEach((row,i)=>{const start=i==0?+c.time.slice(11,13):(d.time[i]===cD?cH:7);
