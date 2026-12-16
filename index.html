@@ -133,7 +133,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 
 <div class="tab" id="t-partido"><div class="top">
  <div class="card">
-  <h2 class="ch">¿Llueve en mi clase?</h2>
+  <h2 class="ch">¿Llueve en mi partido?</h2>
   <div class="row">
    <select id="pday" aria-label="Día"></select>
    <select id="phour" aria-label="Hora de inicio"></select>
@@ -343,12 +343,12 @@ function verdict(){
  const prob=Math.max(...slots.map(z=>z.p)),mm=slots.reduce((a,z)=>a+z.mm,0);
  const gust=Math.max(...idx.map(i=>h.wind_gusts_10m[i]??0));
  let t,col,txt;
- if(mm>=0.5||prob>=60){t='Probablemente no hay clase';col='var(--pink)';txt='Se espera lluvia durante la clase.'}
- else if(mm>=0.1||prob>=30){t='Hay riesgo';col='var(--warn)';txt='Posibles chubascos durante la clase. Vuelve a mirarlo más cerca de la hora.'}
- else{t='Buena pinta: sin lluvia en la clase';col='var(--ok)';txt='No se espera lluvia durante la clase.'}
+ if(mm>=0.5||prob>=60){t='Probablemente no hay partido';col='var(--pink)';txt='Se espera lluvia durante el partido.'}
+ else if(mm>=0.1||prob>=30){t='Hay riesgo';col='var(--warn)';txt='Posibles chubascos durante el partido. Vuelve a mirarlo más cerca de la hora.'}
+ else{t='Buena pinta: sin lluvia en el partido';col='var(--ok)';txt='No se espera lluvia durante el partido.'}
  if(gust>=40)txt+=` Ojo, rachas de hasta ${r(gust)} km/h.`;
  $('verdict').style.background=col;
- $('verdict').innerHTML=`<b>${t}</b>${txt}<div style="margin-top:6px;font-size:14px">Revisada toda la clase, ${hm(H)}–${hm(H+dur)}: ${mm.toFixed(1)} mm, prob. máx. ${r(prob)}%</div><div style="margin-top:4px;font-size:14px">${rained.length?`Antes de la clase: ${bmm.toFixed(1)} mm entre las ${Math.min(...rained)}:00 y las ${Math.max(...rained)+1}:00.`:'Sin lluvia prevista en las 3 h anteriores.'}</div><div class="slots">${slots.map(z=>`<span class="${z.mm>=0.2||z.p>=60?'w2':z.mm>=0.05||z.p>=30?'w1':''}"><b>${hm(z.x)}</b>${z.mm.toFixed(1)} mm · ${r(z.p)}%</span>`).join('')}</div>`;
+ $('verdict').innerHTML=`<b>${t}</b>${txt}<div style="margin-top:6px;font-size:14px">Revisado todo el partido, ${hm(H)}–${hm(H+dur)}: ${mm.toFixed(1)} mm, prob. máx. ${r(prob)}%</div><div style="margin-top:4px;font-size:14px">${rained.length?`Antes del partido: ${bmm.toFixed(1)} mm entre las ${Math.min(...rained)}:00 y las ${Math.max(...rained)+1}:00.`:'Sin lluvia prevista en las 3 h anteriores.'}</div><div class="slots">${slots.map(z=>`<span class="${z.mm>=0.2||z.p>=60?'w2':z.mm>=0.05||z.p>=30?'w1':''}"><b>${hm(z.x)}</b>${z.mm.toFixed(1)} mm · ${r(z.p)}%</span>`).join('')}</div>`;
  // lleva el mapa a esa hora si está dentro de las 48 h
  const k=(idx[0]-i0)*2+(H%1?1:0);if(k>=0&&k<96)setHour(k);
 }
