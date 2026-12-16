@@ -58,22 +58,23 @@ section{margin-top:24px}
 .h small{font-size:13px;color:var(--mut)}
 .h .pb{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.h .pb i{display:block;height:100%;background:var(--sky)}
 .rain{color:var(--sky)}
-.days{display:grid;gap:6px}
-.d{display:grid;grid-template-columns:6.5em 36px minmax(0,1fr) 5.5em;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:8px 12px}
-.d>svg{width:34px;height:34px}
-.d .tot{font-size:14px;text-align:end}
+.days{display:grid;gap:8px}
+.d{background:var(--card);border-radius:12px;padding:8px 10px}
+.dh{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.dh svg{width:30px;height:30px;flex:none}
+.dh .n{font-weight:600;text-transform:capitalize;flex:1}
+.dh .tot{font-size:14px;text-align:end}
 .fr{display:grid;grid-template-columns:repeat(var(--n,8),minmax(0,1fr));gap:3px}
-.days{overflow-x:auto}.days.wide .d,.days.wide .fhead{min-width:calc(var(--n)*54px + 14em)}
-.days.wide .fhead>span:first-child,.days.wide .d>span:first-child{position:sticky;left:0;background:var(--card);z-index:1}
+.wide .fr{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}
+.wide .f{flex:0 0 52px;scroll-snap-align:start}
 .f{border-radius:8px;padding:4px 2px;text-align:center;font-size:13px;line-height:1.25;background:rgba(255,255,255,.05);border:2px solid transparent}
+.f .hr{display:block;font-size:12px;color:var(--mut)}
 .f svg{width:26px;height:26px;display:block;margin:0 auto}
 .f b{font-size:14px}
-@media(max-width:640px){.f{font-size:11px}.f b{font-size:12px}.f svg{width:20px;height:20px}}
 .f.r1{background:rgba(255,201,77,.18)}.f.r2{background:rgba(255,92,138,.28)}
 .f.cls{border-color:var(--sky)}
 .f.past{opacity:.4}
-.fhead{display:grid;grid-template-columns:6.5em 36px minmax(0,1fr) 5.5em;gap:10px;padding:0 12px 4px;font-size:13px;color:var(--mut);text-align:center}
-@media(max-width:640px){.days:not(.wide) .d,.days:not(.wide) .fhead{grid-template-columns:minmax(0,1fr) 34px 5em}.days:not(.wide) .d .fr{grid-column:1/-1;order:3}.days:not(.wide) .fhead>.fr{grid-column:1/-1}.days:not(.wide) .fhead>span{display:none}}
+@media(max-width:640px){.days:not(.wide) .f{font-size:11px}.days:not(.wide) .f b{font-size:12px}.days:not(.wide) .f svg{width:20px;height:20px}.days:not(.wide) .f .hr{font-size:10px}}
 .err{background:var(--pink);color:#000;padding:12px;border-radius:10px;display:none;margin:8px 0}
 footer{margin:32px 0 16px;font-size:14px;color:var(--mut)}
 footer a{color:var(--sky)}
@@ -235,19 +236,24 @@ function render(){
  const today=c.time.slice(0,10),dk=Math.max(0,d.time.indexOf(today));
  for(const k in d)if(Array.isArray(d[k]))d[k]=d[k].slice(dk);
  const lo=Math.min(...d.temperature_2m_min),hi=Math.max(...d.temperature_2m_max),sp=hi-lo||1;
- const fs=+$('fstep').value,FR=[...Array(24/fs).keys()].map(k=>['',k*fs,k*fs+fs]);
+ const fs=+$('fstep').value,FR=[...Array(24/fs).keys()].map(k=>[k*fs,k*fs+fs]);
  $('days').classList.toggle('wide',fs<3);$('days').style.setProperty('--n',FR.length);
  const nowT=c.time.slice(0,13),cH=+$('phour').value||pClass.h,cD=$('pday').value;
- const band=(t,a,b)=>{const ix=h.time.map((x,i)=>x.slice(0,10)===t&&+x.slice(11,13)>=a&&+x.slice(11,13)<b?i:-1).filter(i=>i>=0);
-  if(!ix.length)return '<div class="f"></div>';
-  const mm=ix.reduce((s,i)=>s+(h.precipitation[i]||0),0),pr=Math.max(...ix.map(i=>h.precipitation_probability[i]??0));
-  const tmin=Math.min(...ix.map(i=>h.temperature_2m[i])),tmax=Math.max(...ix.map(i=>h.temperature_2m[i]));
-  const codes=ix.map(i=>h.weather_code[i]),code=Math.max(...codes.filter(x=>x<45||x>48),...(codes.every(x=>x>=45&&x<=48)?[45]:[0]));
+ const ok=v=>v!=null&&!Number.isNaN(v);
+ const band=(t,a,b)=>{
+  const lab=`<span class="hr">${fs==1?a+' h':a+'–'+b+' h'}</span>`;
+  const ix=h.time.map((x,i)=>x.slice(0,10)===t&&+x.slice(11,13)>=a&&+x.slice(11,13)<b?i:-1).filter(i=>i>=0&&ok(h.temperature_2m[i]));
+  const past=`${t}T${String(b-1).padStart(2,'0')}`<nowT,isCls=t===cD&&cH>=a&&cH<b;
+  if(!ix.length)return `<div class="f${past?' past':''}" data-a="${a}">${lab}<br>–</div>`;
+  const mm=ix.reduce((s,i)=>s+(h.precipitation[i]||0),0),pv=ix.map(i=>h.precipitation_probability[i]).filter(ok),pr=pv.length?Math.max(...pv):null;
+  const tv=ix.map(i=>h.temperature_2m[i]),tmin=Math.min(...tv),tmax=Math.max(...tv);
+  const codes=ix.map(i=>h.weather_code[i]).filter(ok),code=codes.length?Math.max(...codes.filter(x=>x<45||x>48),...(codes.every(x=>x>=45&&x<=48)?[45]:[0])):3;
   const mid=ix[ix.length>>1],risk=mm>=0.5||pr>=60?2:mm>=0.1||pr>=30?1:0;
-  const past=h.time[ix.at(-1)].slice(0,13)<nowT,isCls=t===cD&&cH>=a&&cH<b;
-  return `<div class="f r${risk}${past?' past':''}${isCls?' cls':''}" title="${a}:00–${b}:00 · ${esc(DESC[code]||'')}">${icon(code,h.is_day[mid])}<b>${r(tmin)==r(tmax)?r(tmax):r(tmin)+'–'+r(tmax)}°</b><br><span class="rain">${r(pr)}%${mm>=0.1?' · '+mm.toFixed(1):''}</span></div>`};
- $('days').innerHTML=`<div class="fhead"><span></span><span></span><div class="fr">${FR.map(f=>`<span>${f[1]}–${f[2]} h</span>`).join('')}</div><span></span></div>`+
-  d.time.map((t,i)=>`<div class="d"><span style="text-transform:capitalize">${i?fmtDay(t):'Hoy'}</span>${icon(d.weather_code[i])}<div class="fr">${FR.map(f=>band(t,f[1],f[2])).join('')}</div><span class="tot"><b>${r(d.temperature_2m_min[i])}° / ${r(d.temperature_2m_max[i])}°</b><br><span class="rain">${(d.precipitation_sum[i]??0).toFixed(1)} mm</span></span></div>`).join('');
+  return `<div class="f r${risk}${past?' past':''}${isCls?' cls':''}" data-a="${a}" title="${a}:00–${b}:00 · ${esc(DESC[code]||'')}">${lab}${icon(code,h.is_day[mid])}<b>${r(tmin)==r(tmax)?r(tmax):r(tmin)+'–'+r(tmax)}°</b><br><span class="rain">${pr==null?'':r(pr)+'%'}${mm>=0.1?(pr==null?'':' · ')+mm.toFixed(1):''}</span></div>`};
+ $('days').innerHTML=d.time.map((t,i)=>`<div class="d"><div class="dh">${icon(d.weather_code[i])}<span class="n">${i?fmtDay(t):'Hoy'}</span><span class="tot"><b>${r(d.temperature_2m_min[i])}° / ${r(d.temperature_2m_max[i])}°</b> · <span class="rain">${(d.precipitation_sum[i]??0).toFixed(1)} mm</span></span></div><div class="fr">${FR.map(f=>band(t,f[0],f[1])).join('')}</div></div>`).join('');
+ // en franjas de 1-2 h, cada fila arranca en la hora actual (hoy), la de la clase, o las 7:00
+ if(fs<3)document.querySelectorAll('#days .fr').forEach((row,i)=>{const start=i==0?+c.time.slice(11,13):(d.time[i]===cD?cH:7);
+  const cell=[...row.children].reverse().find(x=>+x.dataset.a<=Math.max(0,start-1));if(cell)row.scrollLeft=cell.offsetLeft-row.firstElementChild.offsetLeft});
  // selector de clase
  const days=d.time,cd=$('pday').value;
  $('pday').innerHTML=days.map((t,i)=>`<option value="${t}">${i==0?'Hoy':i==1?'Mañana':fmtDay(t)}</option>`).join('');
