@@ -51,13 +51,19 @@ button.on{background:var(--sky);color:#0a2540;border-color:var(--sky);font-weigh
 .legend{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--mut);flex-wrap:wrap}
 .legend i{width:22px;height:12px;border-radius:3px;display:inline-block}
 section{margin-top:24px}
-.hours{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
-.h{flex:none;width:84px;background:var(--card);border-radius:12px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;gap:3px;border:2px solid transparent;cursor:pointer;color:var(--ink);font:inherit}
-.h.sel{border-color:var(--pink)}
-.h svg{width:34px;height:34px;margin:auto}
-.h .t{font-size:20px;font-weight:600}
-.h small{font-size:13px;color:var(--mut)}
-.h .pb{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.h .pb i{display:block;height:100%;background:var(--sky)}
+.hours{display:grid;gap:3px;max-width:760px}
+.hday{font-weight:600;text-transform:capitalize;margin:10px 0 2px;color:var(--mut);font-size:14px}
+.hday:first-child{margin-top:0}
+.h{display:grid;grid-template-columns:4.2em 30px 3em minmax(0,1fr) 3.2em 4.3em 4.8em;gap:8px;align-items:center;text-align:start;background:var(--card);border-radius:8px;padding:4px 10px;border:2px solid transparent;cursor:pointer;color:var(--ink);font:inherit;width:100%;min-height:40px}
+.h.sel{border-color:#fff}
+.h svg{width:28px;height:28px}
+.h .tm{font-weight:600}
+.h .t{font-weight:600}
+.h small{font-size:13px;color:#fff;opacity:.85}
+.h .pb{height:8px;border-radius:4px;background:rgba(0,0,0,.25);overflow:hidden}.h .pb i{display:block;height:100%;background:#fff}
+@media(max-width:480px){.h{grid-template-columns:3.6em 26px 2.6em minmax(0,1fr) 2.9em 3.9em;gap:6px;padding:4px 8px}.h .wd{display:none}}
+.two .h{grid-template-columns:7em 30px 3em minmax(0,1fr) 3.2em 4.3em 4.8em}
+@media(max-width:480px){.two .h{grid-template-columns:6.2em 26px 2.6em minmax(0,1fr) 2.9em 3.9em}}
 .rain{color:var(--sky)}
 .days{display:grid;gap:8px}
 .d{background:var(--card);border-radius:12px;padding:8px 10px}
@@ -246,6 +252,8 @@ function render(){
  i0=Math.max(0,h.time.findIndex(t=>t.slice(0,13)===c.time.slice(0,13)));
  $('now').innerHTML=`${icon(c.weather_code,c.is_day)}<div><div class="temp">${r(c.temperature_2m)}°</div><div>${DESC[c.weather_code]||''} · ${r(c.wind_speed_10m)} km/h ${dir(c.wind_direction_10m)}</div><div class="mut">Ahora · sensación ${r(c.apparent_temperature)}°</div></div>`;
  const hs=+$('hstep').value,n2=hs*2,m15=data.minutely_15;
+ let lastDay='';
+ $('hours').classList.toggle('two',hs==2);
  $('hours').innerHTML=[...Array(48/hs).keys()].map(k=>{
   const s0=k*n2,ix=[];for(let q=0;q<n2;q+=2){const i=i0+((s0+q)>>1);if(i<h.time.length)ix.push(i)}
   if(!ix.length)return'';
@@ -255,8 +263,9 @@ function render(){
   else mm=ix.reduce((a,x)=>a+(h.precipitation[x]||0),0);
   const p=Math.max(...ix.map(x=>h.precipitation_probability[x]??0)),rk=riskOf(mm,p);
   const code=Math.max(...ix.map(x=>h.weather_code[x]??0)),temp=h.temperature_2m[i],wind=Math.max(...ix.map(x=>h.wind_speed_10m[x]??0));
-  const lab=s0?hh(t)+(hs==2?'–'+hh(h.time[Math.min(i+2,h.time.length-1)]):''):'Ahora';
-  return `<button class="h r${rk}${sel>=s0&&sel<s0+n2?' sel':''}" data-k="${s0}" data-n="${n2}"><small>${lab}<br>${fmtDay(t,{weekday:'short'})}</small>${icon(rainy(code,rk),h.is_day[i])}<span class="t">${r(temp)}°</span><span class="pb"><i style="width:${p}%"></i></span><small class="rain">${r(p)}% · ${mm.toFixed(1)} mm</small><small>${r(wind)} km/h</small></button>`}).join('');
+  const lab=(s0?hh(t):'Ahora')+(hs==2?'–'+hh(h.time[Math.min(i+2,h.time.length-1)]):'');
+  const dl=fmtDay(t,{weekday:'long',day:'numeric'}),head=dl!==lastDay?`<div class="hday">${k==0?'Hoy, ':''}${dl}</div>`:'';lastDay=dl;
+  return head+`<button class="h r${rk}${sel>=s0&&sel<s0+n2?' sel':''}" data-k="${s0}" data-n="${n2}" aria-label="${lab}"><span class="tm">${lab}</span>${icon(rainy(code,rk),h.is_day[i])}<span class="t">${r(temp)}°</span><span class="pb"><i style="width:${p}%"></i></span><small>${r(p)}%</small><small>${mm.toFixed(1)} mm</small><small class="wd">${r(wind)} km/h</small></button>`}).join('');
  const today=c.time.slice(0,10),dk=Math.max(0,d.time.indexOf(today));
  for(const k in d)if(Array.isArray(d[k]))d[k]=d[k].slice(dk);
  const lo=Math.min(...d.temperature_2m_min),hi=Math.max(...d.temperature_2m_max),sp=hi-lo||1;
