@@ -212,6 +212,8 @@ $('q').oninput=()=>{clearTimeout(qT);const q=$('q').value.trim();if(q.length<2){
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('res').style.display='none'});
 
 // ---------- predicción del punto ----------
+function cacheGet(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
+function cacheSet(k,v){try{localStorage.setItem(k,JSON.stringify({t:Date.now(),j:v}))}catch{try{Object.keys(localStorage).filter(x=>/^(pt|grid):/.test(x)).forEach(x=>localStorage.removeItem(x));localStorage.setItem(k,JSON.stringify({t:Date.now(),j:v}))}catch{}}}
 async function load(){
  $('err').style.display='none';$('upd').textContent='Cargando predicción…';$('place').textContent=pt.name;
  const m=$('model').value;
@@ -219,11 +221,19 @@ async function load(){
  '&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m,precipitation'+
  '&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day'+
  '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max';
+ const ck='pt:'+pt.lat+','+pt.lon+','+m,cached=cacheGet(ck);
+ if(cached&&Date.now()-cached.t<10*60*1000){data=cached.j;render();loadGrid();return}
  try{
   const res=await fetch(u);const j=await res.json();
   if(!res.ok||j.error)throw new Error(j.reason||'HTTP '+res.status);
-  data=j;render();loadGrid();
- }catch(e){$('err').textContent='No se pudo cargar la predicción ('+e.message+'). Prueba otro modelo o revisa la conexión.';$('err').style.display='block';$('upd').textContent=''}
+  data=j;cacheSet(ck,j);render();
+ }catch(e){
+  const lim=/limit/i.test(e.message);
+  if(cached){data=cached.j;render();
+   $('err').textContent=`No se pudo actualizar${lim?' (límite de consultas gratuitas de Open-Meteo alcanzado)':''}. Muestro los datos de hace ${Math.round((Date.now()-cached.t)/60000)} min.`;$('err').style.display='block'}
+  else{$('err').textContent=lim?'Open-Meteo ha alcanzado su límite de consultas gratuitas por hora. Vuelve a intentarlo en un rato.':'No se pudo cargar la predicción ('+e.message+'). Prueba otro modelo o revisa la conexión.';$('err').style.display='block';$('upd').textContent='';return}
+ }
+ loadGrid();
 }
 let i0=0;
 function render(){
@@ -310,7 +320,7 @@ map.on('baselayerchange',e=>store.set('base',e.name));
 const marker=L.circleMarker([pt.lat,pt.lon],{radius:8,color:'#fff',weight:2,fillColor:'#ff5c8a',fillOpacity:1,pane:'markerPane'}).addTo(map);
 map.on('click',e=>go({lat:e.latlng.lat,lon:e.latlng.lng,name:`Punto ${e.latlng.lat.toFixed(3)}, ${e.latlng.lng.toFixed(3)}`},false));
 
-const N=15,STEP=0.12; // rejilla 15x15, ~13 km entre puntos, ~190 km de lado
+const N=9,STEP=0.2; // rejilla 9x9 (81 puntos), ~22 km entre puntos, ~180 km de lado; se suaviza al dibujar
 const PREC=[[0.1,'#8fd3ff'],[0.5,'#3fa9f5'],[1,'#2a6cf0'],[2.5,'#8a4dff'],[5,'#ff5c8a'],[10,'#ff2e2e']];
 const PROB=[[20,'#8fd3ff'],[40,'#3fa9f5'],[60,'#2a6cf0'],[80,'#8a4dff'],[90,'#ff5c8a']];
 const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
@@ -322,18 +332,25 @@ function rgba(v,sc){ // degradado continuo entre los colores de la leyenda
 }
 let gMeta=null,gTime=0,gKey='',overlay=null;
 const tip=L.tooltip({direction:'top',offset:[0,-8]});
-async function loadGrid(force){
- const key=pt.lat+','+pt.lon+','+$('model').value;
- if(!force&&key===gKey&&Date.now()-gTime<60*60*1000){drawMap();return}
- const dLon=STEP/Math.cos(pt.lat*Math.PI/180),lats=[],lons=[];
- for(let a=0;a<N;a++)for(let b=0;b<N;b++){lats.push((pt.lat+(a-(N-1)/2)*STEP).toFixed(3));lons.push((pt.lon+(b-(N-1)/2)*dLon).toFixed(3))}
- gMeta={lat0:pt.lat-(N-1)/2*STEP,lon0:pt.lon-(N-1)/2*dLon,dLon};
+async function loadGrid(){
+ // centro redondeado: puntos cercanos comparten la misma rejilla (y la caché)
+ const cLat=+(Math.round(pt.lat/STEP)*STEP).toFixed(2),cLon=+(Math.round(pt.lon/STEP)*STEP).toFixed(2);
+ const key=cLat+','+cLon+','+$('model').value;
+ const dLon=+(STEP/Math.cos(cLat*Math.PI/180)).toFixed(3);
+ gMeta={lat0:cLat-(N-1)/2*STEP,lon0:cLon-(N-1)/2*dLon,dLon};
+ if(key===gKey&&Date.now()-gTime<60*60*1000){drawMap();return}
+ const c=cacheGet('grid:'+key);
+ if(c&&Date.now()-c.t<60*60*1000){grid=c.j;gKey=key;gTime=c.t;drawMap();return}
+ const lats=[],lons=[];
+ for(let a=0;a<N;a++)for(let b=0;b<N;b++){lats.push((gMeta.lat0+a*STEP).toFixed(3));lons.push((gMeta.lon0+b*dLon).toFixed(3))}
  try{
   const u=`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=precipitation,precipitation_probability&minutely_15=precipitation&timezone=Europe%2FMadrid&forecast_days=3&models=${$('model').value}`;
   const j=await (await fetch(u)).json();
   if(j.error)throw 0;
-  grid=(Array.isArray(j)?j:[j]).map(g=>({h:g.hourly,m:g.minutely_15}));gKey=key;gTime=Date.now();
- }catch{grid=null}
+  grid=(Array.isArray(j)?j:[j]).map(g=>({h:{time:g.hourly.time,precipitation:g.hourly.precipitation,precipitation_probability:g.hourly.precipitation_probability},m:g.minutely_15&&{time:g.minutely_15.time,precipitation:g.minutely_15.precipitation}}));
+  gKey=key;gTime=Date.now();
+  Object.keys(localStorage).filter(x=>x.startsWith('grid:')).forEach(x=>localStorage.removeItem(x));cacheSet('grid:'+key,grid);
+ }catch{ if(c){grid=c.j;gKey=key;gTime=c.t}else grid=null }
  drawMap();
 }
 let gVals=null;
@@ -416,7 +433,7 @@ function showRadar(i){
 }
 
 legend();renderPlaces();load();
-setInterval(load,15*60*1000);
+setInterval(()=>{if(!document.hidden)load()},30*60*1000);
 }
 </script>
 </body>
