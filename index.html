@@ -55,6 +55,7 @@ section{margin-top:24px}
 .hday:first-child{margin-top:0}
 .h{display:grid;grid-template-columns:4.2em 30px 3em minmax(0,1fr) 7.6em 4.8em;gap:8px;align-items:center;text-align:start;background:#fff;border-radius:8px;padding:4px 10px;border:2px solid transparent;cursor:pointer;color:#0a2540;font:inherit;width:100%;min-height:40px}
 .h.sel{border-color:var(--pink)}
+#match{margin-bottom:8px}#match .h.inm{box-shadow:inset 4px 0 0 #0a2540}
 .h svg{width:28px;height:28px}
 .h .tm{font-weight:600}
 .h .t{font-weight:600}
@@ -159,6 +160,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
    <div class="legend" id="legend"></div>
   </div>
   <div class="mut" style="margin-top:6px">Mueve el deslizador para ver la lluvia prevista cada 30 minutos en la zona. Toca el mapa para ver la predicción de ese punto.</div>
+  <h2 style="margin:18px 0 8px;font-size:17px">Antes, durante y después del partido</h2><div class="hours" id="match"></div>
  </div>
 </div></div>
 
@@ -320,6 +322,7 @@ function render(){
  if(!$('phour').options.length){$('phour').innerHTML=[...Array(33).keys()].map(k=>{const H=7+k/2;return `<option value="${H}">${hm(H)}</option>`}).join('');$('phour').value=pClass.h;$('pdur').value=pClass.dur;}
  verdict();
 }
+$('match').onclick=e=>{const b=e.target.closest('.h');if(b&&+b.dataset.k>=0&&+b.dataset.k<96){setHour(+b.dataset.k);$('map').scrollIntoView({behavior:'smooth',block:'center'})}};
 $('hours').onclick=e=>{const b=e.target.closest('.h');if(b){setHour(+b.dataset.k);location.hash='partido'}};
 
 function verdict(){
@@ -350,6 +353,18 @@ function verdict(){
  $('verdict').style.background=col;
  $('verdict').innerHTML=`<b>${t}</b>${txt}<div style="margin-top:6px;font-size:14px">Revisado todo el partido, ${hm(H)}–${hm(H+dur)}: ${mm.toFixed(1)} mm, prob. máx. ${r(prob)}%</div><div style="margin-top:4px;font-size:14px">${rained.length?`Antes del partido: ${bmm.toFixed(1)} mm entre las ${Math.min(...rained)}:00 y las ${Math.max(...rained)+1}:00.`:'Sin lluvia prevista en las 3 h anteriores.'}</div><div class="slots">${slots.map(z=>`<span class="${z.mm>=0.2||z.p>=60?'w2':z.mm>=0.05||z.p>=30?'w1':''}"><b>${hm(z.x)}</b>${z.mm.toFixed(1)} mm · ${r(z.p)}%</span>`).join('')}</div>`;
  // lleva el mapa a esa hora si está dentro de las 48 h
+ // filas de 30 min: 1 h antes, el partido y 1 h después
+ let mh='',grp='';
+ for(let x=H-1;x<H+dur+1-0.01;x+=0.5){
+  const st=stamp(x),hi=h.time.indexOf(st.slice(0,14)+'00');if(hi<0)continue;
+  const g=x<H?'Antes':x<H+dur?'Partido':'Después';
+  if(g!==grp){mh+=`<div class="hday" style="text-transform:none">${g==='Partido'?`Partido (${hm(H)}–${hm(H+dur)})`:g==='Antes'?'1 h antes':'1 h después'}</div>`;grp=g}
+  const j=m15?m15.time.indexOf(st):-1;
+  const smm=j>=0&&m15.precipitation[j]!=null?(m15.precipitation[j]||0)+(m15.precipitation[j+1]||0):(h.precipitation[hi]||0)/2;
+  const sp=h.precipitation_probability[hi]??0,rk=riskOf(smm*2,sp),kk=(hi-i0)*2+(x%1?1:0);
+  mh+=`<button class="h r${rk}${g==='Partido'?' inm':''}" data-k="${kk}" data-n="1"><span class="tm">${hm(x)}</span>${icon(rainy(h.weather_code[hi],rk),h.is_day[hi])}<span class="t">${r(h.temperature_2m[hi])}°</span><span class="pb"><i style="width:${sp}%"></i></span><span class="rc">${r(sp)}% · ${smm.toFixed(1)} mm</span><small class="wd">${r(h.wind_speed_10m[hi])} km/h</small></button>`;
+ }
+ $('match').innerHTML=mh||'<div class="mut">Sin datos para esa hora.</div>';
  const k=(idx[0]-i0)*2+(H%1?1:0);if(k>=0&&k<96)setHour(k);
 }
 ['pday','phour','pdur'].forEach(id=>$(id).onchange=()=>{render()});
