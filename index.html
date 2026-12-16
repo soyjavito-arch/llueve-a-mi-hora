@@ -72,7 +72,10 @@ section{margin-top:24px}
 .f .hr{display:block;font-size:12px;color:var(--mut)}
 .f svg{width:26px;height:26px;display:block;margin:0 auto}
 .f b{font-size:14px}
-.f.r1{background:rgba(255,201,77,.18)}.f.r2{background:rgba(255,92,138,.28)}
+.r0{background:rgba(47,191,113,.30)!important}.r1{background:rgba(255,190,50,.45)!important}.r2{background:rgba(255,70,70,.50)!important}
+.f .rain,.h .rain{color:#fff}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:0 0 10px}
+.legend2 span{display:flex;align-items:center;gap:6px}.legend2 i{width:16px;height:16px;border-radius:4px;display:inline-block}
 .f.cls{border-color:var(--sky)}
 .f.past{opacity:.4}
 @media(max-width:640px){.days:not(.wide) .f{font-size:11px}.days:not(.wide) .f b{font-size:12px}.days:not(.wide) .f svg{width:20px;height:20px}.days:not(.wide) .f .hr{font-size:10px}}
@@ -140,8 +143,8 @@ footer a{color:var(--sky)}
  </div>
 </div>
 
-<section><h2>Próximas 48 horas</h2><div class="hours" id="hours"></div></section>
-<section><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Próximos 7 días por franjas</h2><label class="mut row">Franjas de <select id="fstep"><option value="3">3 horas</option><option value="2">2 horas</option><option value="1">1 hora</option></select></label></div><div class="days" id="days"></div></section>
+<section><h2>Próximas 48 horas</h2><div class="legend2"><span><i class="r0"></i>Se puede jugar</span><span><i class="r1"></i>Dudoso: 30–59 % o algo de lluvia</span><span><i class="r2"></i>Lluvia: 60 % o más, o 0,5 mm o más</span></div><div class="hours" id="hours"></div></section>
+<section><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Próximos 7 días por franjas</h2><label class="mut row">Franjas de <select id="fstep"><option value="3">3 horas</option><option value="2">2 horas</option><option value="1">1 hora</option></select></label></div><div class="legend2"><span><i class="r0"></i>Se puede jugar</span><span><i class="r1"></i>Dudoso: 30–59 % o algo de lluvia</span><span><i class="r2"></i>Lluvia: 60 % o más, o 0,5 mm o más</span></div><div class="days" id="days"></div></section>
 <footer>Predicción: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · Mapa: © Esri, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Contrasta con <a href="https://www.aemet.es/es/eltiempo/prediccion/municipios" target="_blank" rel="noopener">AEMET</a> y <a href="https://www.windy.com/" target="_blank" rel="noopener">Windy</a>.</footer>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -176,6 +179,9 @@ function icon(code,isDay=1){
  return `<svg viewBox="0 0 64 64" aria-hidden="true">${s}</svg>`;
 }
 const DESC={0:'Despejado',1:'Mayormente despejado',2:'Parcialmente nuboso',3:'Cubierto',45:'Niebla',48:'Niebla con escarcha',51:'Llovizna débil',53:'Llovizna',55:'Llovizna intensa',56:'Llovizna helada',57:'Llovizna helada',61:'Lluvia débil',63:'Lluvia',65:'Lluvia fuerte',66:'Lluvia helada',67:'Lluvia helada fuerte',71:'Nieve débil',73:'Nieve',75:'Nieve fuerte',77:'Granos de nieve',80:'Chubascos débiles',81:'Chubascos',82:'Chubascos fuertes',85:'Chubascos de nieve',86:'Chubascos de nieve fuertes',95:'Tormenta',96:'Tormenta con granizo',99:'Tormenta con granizo fuerte'};
+const riskOf=(mm,p)=>mm>=0.5||p>=60?2:mm>=0.1||p>=30?1:0;
+// si hay riesgo de lluvia, no mostrar sol/nube sin gotas
+const rainy=(code,risk)=>risk&&code<51?(risk==2?61:80):code;
 const dir=d=>['N','NE','E','SE','S','SO','O','NO'][Math.round(d/45)%8];
 const r=v=>v==null?'–':Math.round(v);
 const hh=t=>t.slice(11,16);
@@ -242,8 +248,8 @@ function render(){
  $('upd').textContent=`Actualizado ${hh(c.time)} · ${$('model').selectedOptions[0].text}`;
  i0=Math.max(0,h.time.findIndex(t=>t.slice(0,13)===c.time.slice(0,13)));
  $('now').innerHTML=`${icon(c.weather_code,c.is_day)}<div><div class="temp">${r(c.temperature_2m)}°</div><div>${DESC[c.weather_code]||''} · ${r(c.wind_speed_10m)} km/h ${dir(c.wind_direction_10m)}</div><div class="mut">Ahora · sensación ${r(c.apparent_temperature)}°</div></div>`;
- $('hours').innerHTML=[...Array(48).keys()].map(k=>{const i=k+i0;if(i>=h.time.length)return'';const p=h.precipitation_probability[i]??0;
-  return `<button class="h${k==(sel>>1)?' sel':''}" data-k="${k}"><small>${k?hh(h.time[i]):'Ahora'}<br>${fmtDay(h.time[i],{weekday:'short'})}</small>${icon(h.weather_code[i],h.is_day[i])}<span class="t">${r(h.temperature_2m[i])}°</span><span class="pb"><i style="width:${p}%"></i></span><small class="rain">${r(p)}% · ${(h.precipitation[i]??0).toFixed(1)} mm</small><small>${r(h.wind_speed_10m[i])} km/h</small></button>`}).join('');
+ $('hours').innerHTML=[...Array(48).keys()].map(k=>{const i=k+i0;if(i>=h.time.length)return'';const p=h.precipitation_probability[i]??0,mm1=h.precipitation[i]??0,rk=riskOf(mm1,p);
+  return `<button class="h r${rk}${k==(sel>>1)?' sel':''}" data-k="${k}"><small>${k?hh(h.time[i]):'Ahora'}<br>${fmtDay(h.time[i],{weekday:'short'})}</small>${icon(rainy(h.weather_code[i],rk),h.is_day[i])}<span class="t">${r(h.temperature_2m[i])}°</span><span class="pb"><i style="width:${p}%"></i></span><small class="rain">${r(p)}% · ${(h.precipitation[i]??0).toFixed(1)} mm</small><small>${r(h.wind_speed_10m[i])} km/h</small></button>`}).join('');
  const today=c.time.slice(0,10),dk=Math.max(0,d.time.indexOf(today));
  for(const k in d)if(Array.isArray(d[k]))d[k]=d[k].slice(dk);
  const lo=Math.min(...d.temperature_2m_min),hi=Math.max(...d.temperature_2m_max),sp=hi-lo||1;
@@ -259,8 +265,8 @@ function render(){
   const mm=ix.reduce((s,i)=>s+(h.precipitation[i]||0),0),pv=ix.map(i=>h.precipitation_probability[i]).filter(ok),pr=pv.length?Math.max(...pv):null;
   const tv=ix.map(i=>h.temperature_2m[i]),tmin=Math.min(...tv),tmax=Math.max(...tv);
   const codes=ix.map(i=>h.weather_code[i]).filter(ok),code=codes.length?Math.max(...codes.filter(x=>x<45||x>48),...(codes.every(x=>x>=45&&x<=48)?[45]:[0])):3;
-  const mid=ix[ix.length>>1],risk=mm>=0.5||pr>=60?2:mm>=0.1||pr>=30?1:0;
-  return `<div class="f r${risk}${past?' past':''}${isCls?' cls':''}" data-a="${a}" title="${a}:00–${b}:00 · ${esc(DESC[code]||'')}">${lab}${icon(code,h.is_day[mid])}<b>${r(tmin)==r(tmax)?r(tmax):r(tmin)+'–'+r(tmax)}°</b><br><span class="rain">${pr==null?'':r(pr)+'%'}${mm>=0.1?(pr==null?'':' · ')+mm.toFixed(1):''}</span></div>`};
+  const mid=ix[ix.length>>1],risk=riskOf(mm,pr??0),ic=rainy(code,risk);
+  return `<div class="f r${risk}${past?' past':''}${isCls?' cls':''}" data-a="${a}" title="${a}:00–${b}:00 · ${esc(DESC[code]||'')}">${lab}${icon(ic,h.is_day[mid])}<b>${r(tmin)==r(tmax)?r(tmax):r(tmin)+'–'+r(tmax)}°</b><br><span class="rain">${pr==null?'':r(pr)+'%'}${mm>=0.1?'<br>'+mm.toFixed(1)+' mm':''}</span></div>`};
  $('days').innerHTML=d.time.map((t,i)=>`<div class="d"><div class="dh">${icon(d.weather_code[i])}<span class="n">${i?fmtDay(t):'Hoy'}</span><span class="tot"><b>${r(d.temperature_2m_min[i])}° / ${r(d.temperature_2m_max[i])}°</b> · <span class="rain">${(d.precipitation_sum[i]??0).toFixed(1)} mm</span></span></div><div class="fr">${FR.map(f=>band(t,f[0],f[1])).join('')}</div></div>`).join('');
  // en franjas de 1-2 h, cada fila arranca en la hora actual (hoy), la de la clase, o las 7:00
  if(fs<3)document.querySelectorAll('#days .fr').forEach((row,i)=>{const start=i==0?+c.time.slice(11,13):(d.time[i]===cD?cH:7);
