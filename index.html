@@ -116,10 +116,6 @@ footer a{color:var(--sky)}
    <select id="pdur" aria-label="Duración">
     <option value="1">1 hora</option><option value="1.5" selected>1 h 30</option><option value="2">2 horas</option>
    </select>
-   <label class="mut row">Secado
-   <select id="pdry" aria-label="Horas que tarda en secarse la pista" title="Horas antes de la clase en las que la lluvia deja la pista mojada">
-    <option value="2">2 h</option><option value="3">3 h</option><option value="4" selected>4 h</option><option value="6">6 h</option><option value="8">8 h</option>
-   </select></label>
   </div>
   <div class="verdict" id="verdict"></div>
   <div class="big" id="now"></div>
@@ -160,7 +156,7 @@ let data=null,grid=null,sel=0,mode='prec';
 $('model').value=store.get('model','best_match');
 $('fstep').value=store.get('fstep','3');
 $('hstep').value=store.get('hstep','1');
-const pClass=store.get('padel',{h:18,dur:'1.5',dry:'4'});
+const pClass=store.get('padel',{h:18,dur:'1.5'});
 
 // ---------- iconos ----------
 const sun=n=>n?'<path d="M40 14a18 18 0 1 0 10 32 20 20 0 0 1-10-32z" fill="#cfe3ff"/>':'<circle cx="32" cy="28" r="12" fill="#ffcc4d"/><g stroke="#ffcc4d" stroke-width="3" stroke-linecap="round">'+[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180;return `<line x1="${32+17*Math.cos(r)}" y1="${28+17*Math.sin(r)}" x2="${32+22*Math.cos(r)}" y2="${28+22*Math.sin(r)}"/>`}).join('')+'</g>';
@@ -286,7 +282,7 @@ function render(){
  const days=d.time,cd=$('pday').value;
  $('pday').innerHTML=days.map((t,i)=>`<option value="${t}">${i==0?'Hoy':i==1?'Mañana':fmtDay(t)}</option>`).join('');
  if(days.includes(cd))$('pday').value=cd;
- if(!$('phour').options.length){$('phour').innerHTML=[...Array(33).keys()].map(k=>{const H=7+k/2;return `<option value="${H}">${hm(H)}</option>`}).join('');$('phour').value=pClass.h;$('pdur').value=pClass.dur;$('pdry').value=pClass.dry||'4'}
+ if(!$('phour').options.length){$('phour').innerHTML=[...Array(33).keys()].map(k=>{const H=7+k/2;return `<option value="${H}">${hm(H)}</option>`}).join('');$('phour').value=pClass.h;$('pdur').value=pClass.dur;}
  verdict();
 }
 $('hours').onclick=e=>{const b=e.target.closest('.h');if(b){setHour(+b.dataset.k);document.getElementById('map').scrollIntoView({behavior:'smooth',block:'center'})}};
@@ -294,18 +290,15 @@ $('hours').onclick=e=>{const b=e.target.closest('.h');if(b){setHour(+b.dataset.k
 function verdict(){
  if(!data)return;
  const h=data.hourly,day=$('pday').value,H=+$('phour').value,dur=+$('pdur').value;
- const dry=+$('pdry').value;
- store.set('padel',{h:H,dur:$('pdur').value,dry:$('pdry').value});
+ store.set('padel',{h:H,dur:$('pdur').value});
  const at=x=>{const d0=new Date(day+'T12:00');d0.setHours(x);const p=n=>String(n).padStart(2,'0');return h.time.indexOf(`${d0.getFullYear()}-${p(d0.getMonth()+1)}-${p(d0.getDate())}T${p(d0.getHours())}:00`)};
  const hrs=[];for(let x=Math.floor(H);x<Math.ceil(H+dur);x++)hrs.push(x);
  const idx=hrs.map(at).filter(i=>i>=0);
  if(!idx.length){$('verdict').innerHTML='<b>Sin datos</b>';$('verdict').style.background='var(--mut)';return}
- // horas previas a la clase (la pista puede seguir mojada)
- const before=[...Array(dry).keys()].map(k=>at(Math.floor(H)-1-k)).filter(i=>i>=0); // before[0] = la hora justo anterior
- const bmm=before.reduce((a,i)=>a+(h.precipitation[i]||0),0);
- const last2=before.slice(0,2).reduce((a,i)=>a+(h.precipitation[i]||0),0);
- const bprob=before.length?Math.max(...before.map(i=>h.precipitation_probability[i]??0)):0;
- let lastRain=-1;before.forEach((i,k)=>{if(lastRain<0&&(h.precipitation[i]||0)>=0.1)lastRain=k+1});
+ // dato informativo: lluvia en las 3 horas anteriores (sin valorar si la pista estará seca)
+ const before=[1,2,3].map(k=>Math.floor(H)-k).map(x=>({x,i:at(x)})).filter(o=>o.i>=0);
+ const bmm=before.reduce((a,o)=>a+(h.precipitation[o.i]||0),0);
+ const rained=before.filter(o=>(h.precipitation[o.i]||0)>=0.1).map(o=>o.x);
  // la clase completa, media hora a media hora (lluvia con datos cada 15 min si los hay)
  const m15=data.minutely_15,stamp=x=>{const d0=new Date(day+'T12:00');d0.setHours(Math.floor(x),x%1?30:0);const p=n=>String(n).padStart(2,'0');return `${d0.getFullYear()}-${p(d0.getMonth()+1)}-${p(d0.getDate())}T${p(d0.getHours())}:${p(d0.getMinutes())}`};
  const slots=[];for(let x=H;x<H+dur-0.01;x+=0.5){const st=stamp(x),hi=h.time.indexOf(st.slice(0,14)+'00');
@@ -316,17 +309,15 @@ function verdict(){
  const gust=Math.max(...idx.map(i=>h.wind_gusts_10m[i]??0));
  let t,col,txt;
  if(mm>=0.5||prob>=60){t='Probablemente no hay clase';col='var(--pink)';txt='Se espera lluvia durante la clase.'}
- else if(bmm>=1||last2>=0.3){t='Pista mojada: probablemente no hay clase';col='var(--pink)';txt=`Llueve ${bmm.toFixed(1)} mm en las ${dry} h anteriores${lastRain>0?`, la última vez ${lastRain==1?'justo la hora antes':`unas ${lastRain} h antes`}`:''}. Aunque pare, la pista no estará seca.`}
  else if(mm>=0.1||prob>=30){t='Hay riesgo';col='var(--warn)';txt='Posibles chubascos durante la clase. Vuelve a mirarlo más cerca de la hora.'}
- else if(bmm>=0.1||bprob>=50){t='Hay riesgo: pista quizá húmeda';col='var(--warn)';txt=bmm>=0.1?`Algo de lluvia (${bmm.toFixed(1)} mm) en las ${dry} h anteriores.`:`Probabilidad de lluvia de hasta ${r(bprob)}% en las ${dry} h anteriores.`}
- else{t='Buena pinta: se puede jugar';col='var(--ok)';txt=`Ni lluvia durante la clase ni en las ${dry} h anteriores.`}
+ else{t='Buena pinta: sin lluvia en la clase';col='var(--ok)';txt='No se espera lluvia durante la clase.'}
  if(gust>=40)txt+=` Ojo, rachas de hasta ${r(gust)} km/h.`;
  $('verdict').style.background=col;
- $('verdict').innerHTML=`<b>${t}</b>${txt}<div style="margin-top:6px;font-size:14px">Revisada toda la clase, ${hm(H)}–${hm(H+dur)}: ${mm.toFixed(1)} mm, prob. máx. ${r(prob)}% · ${dry} h antes: ${bmm.toFixed(1)} mm</div><div class="slots">${slots.map(z=>`<span class="${z.mm>=0.2||z.p>=60?'w2':z.mm>=0.05||z.p>=30?'w1':''}"><b>${hm(z.x)}</b>${z.mm.toFixed(1)} mm · ${r(z.p)}%</span>`).join('')}</div>`;
+ $('verdict').innerHTML=`<b>${t}</b>${txt}<div style="margin-top:6px;font-size:14px">Revisada toda la clase, ${hm(H)}–${hm(H+dur)}: ${mm.toFixed(1)} mm, prob. máx. ${r(prob)}%</div><div style="margin-top:4px;font-size:14px">${rained.length?`Antes de la clase: ${bmm.toFixed(1)} mm entre las ${Math.min(...rained)}:00 y las ${Math.max(...rained)+1}:00.`:'Sin lluvia prevista en las 3 h anteriores.'}</div><div class="slots">${slots.map(z=>`<span class="${z.mm>=0.2||z.p>=60?'w2':z.mm>=0.05||z.p>=30?'w1':''}"><b>${hm(z.x)}</b>${z.mm.toFixed(1)} mm · ${r(z.p)}%</span>`).join('')}</div>`;
  // lleva el mapa a esa hora si está dentro de las 48 h
  const k=(idx[0]-i0)*2+(H%1?1:0);if(k>=0&&k<96)setHour(k);
 }
-['pday','phour','pdur','pdry'].forEach(id=>$(id).onchange=()=>{render()});
+['pday','phour','pdur'].forEach(id=>$(id).onchange=()=>{render()});
 $('hstep').onchange=()=>{store.set('hstep',$('hstep').value);render()};
 $('fstep').onchange=()=>{store.set('fstep',$('fstep').value);render()};
 $('model').onchange=()=>{store.set('model',$('model').value);load()};
