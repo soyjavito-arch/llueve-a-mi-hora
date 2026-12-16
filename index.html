@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>¿Llueve a mi hora?</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -102,6 +102,13 @@ footer a{color:var(--sky)}
  .top{margin-top:4px;gap:10px}
  #map{height:52vh}
 }
+.tab{display:none}.tab.on{display:block}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:2000;display:grid;grid-template-columns:repeat(3,1fr);background:#071b31;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;color:var(--mut);text-decoration:none;font-size:13px;font-weight:600;min-height:60px;justify-content:center}
+.tabs a svg{width:24px;height:24px}
+.tabs a.on{color:var(--sky);background:rgba(143,211,255,.08)}
+.d.far{opacity:.75}
 </style>
 </head>
 <body>
@@ -117,7 +124,7 @@ footer a{color:var(--sky)}
 <div class="places" id="places"></div>
 <div class="err" id="err"></div>
 
-<div class="top">
+<div class="tab" id="t-partido"><div class="top">
  <div class="card">
   <h2 class="ch">¿Llueve en mi clase?</h2>
   <div class="row">
@@ -146,10 +153,10 @@ footer a{color:var(--sky)}
   </div>
   <div class="mut" style="margin-top:6px">Mueve el deslizador para ver la lluvia prevista cada 30 minutos en la zona. Toca el mapa para ver la predicción de ese punto.</div>
  </div>
-</div>
+</div></div>
 
-<section><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Próximas 48 horas</h2><label class="mut row">Cada <select id="hstep"><option value="0.5">30 min</option><option value="1" selected>1 hora</option><option value="2">2 horas</option></select></label></div><div class="legend2"><span><i class="r0"></i>Se puede jugar</span><span><i class="r1"></i>Dudoso: 30–59 % o algo de lluvia</span><span><i class="r2"></i>Lluvia: 60 % o más, o 0,5 mm o más</span></div><div class="hours" id="hours"></div></section>
-<section><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Próximos 7 días por franjas</h2><label class="mut row">Franjas de <select id="fstep"><option value="3">3 horas</option><option value="2">2 horas</option><option value="1">1 hora</option></select></label></div><div class="legend2"><span><i class="r0"></i>Se puede jugar</span><span><i class="r1"></i>Dudoso: 30–59 % o algo de lluvia</span><span><i class="r2"></i>Lluvia: 60 % o más, o 0,5 mm o más</span></div><div class="days" id="days"></div></section>
+<div class="tab" id="t-tiempo"><section><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Próximas 48 horas</h2><label class="mut row">Cada <select id="hstep"><option value="0.5">30 min</option><option value="1" selected>1 hora</option><option value="2">2 horas</option></select></label></div><div class="legend2"><span><i class="r0"></i>Se puede jugar</span><span><i class="r1"></i>Dudoso: 30–59 % o algo de lluvia</span><span><i class="r2"></i>Lluvia: 60 % o más, o 0,5 mm o más</span></div><div class="hours" id="hours"></div></section></div>
+<div class="tab" id="t-dias"><section><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Próximos 14 días por franjas</h2><label class="mut row">Franjas de <select id="fstep"><option value="3">3 horas</option><option value="2">2 horas</option><option value="1">1 hora</option></select></label></div><div class="legend2"><span><i class="r0"></i>Se puede jugar</span><span><i class="r1"></i>Dudoso: 30–59 % o algo de lluvia</span><span><i class="r2"></i>Lluvia: 60 % o más, o 0,5 mm o más</span></div><div class="days" id="days"></div><p class="mut">A partir del día 8 la predicción es solo orientativa, y algunos modelos no llegan a 14 días: esas franjas salen con "–".</p></section>
 <div class="row" style="margin-top:24px"><label class="mut row">Modelo
   <select id="model">
    <option value="best_match">Mejor combinación</option>
@@ -157,9 +164,10 @@ footer a{color:var(--sky)}
    <option value="knmi_seamless">HARMONIE-AROME (KNMI)</option>
    <option value="ecmwf_ifs025">ECMWF IFS</option>
    <option value="icon_seamless">ICON (DWD)</option>
-  </select></label></div>
+  </select></label></div></div>
 <footer>Predicción: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · Mapa: © Esri, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Contrasta con <a href="https://www.aemet.es/es/eltiempo/prediccion/municipios" target="_blank" rel="noopener">AEMET</a> y <a href="https://www.windy.com/" target="_blank" rel="noopener">Windy</a>.</footer>
 </main>
+<nav class="tabs"><a href="#partido" data-t="partido"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 8c4 2 8 2 12 0M6 16c4-2 8-2 12 0" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>¿Hay partido?</a><a href="#tiempo" data-t="tiempo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Tiempo 48 h</a><a href="#dias" data-t="dias"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="2"/></svg>14 días</a></nav>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 {
@@ -238,7 +246,7 @@ function cacheSet(k,v){try{localStorage.setItem(k,JSON.stringify({t:Date.now(),j
 async function load(){
  $('err').style.display='none';$('upd').textContent='Cargando predicción…';$('place').textContent=pt.name;
  const m=$('model').value;
- const u=`https://api.open-meteo.com/v1/forecast?latitude=${pt.lat}&longitude=${pt.lon}&timezone=Europe%2FMadrid&forecast_days=7&past_days=1&models=${m}`+
+ const u=`https://api.open-meteo.com/v1/forecast?latitude=${pt.lat}&longitude=${pt.lon}&timezone=Europe%2FMadrid&forecast_days=14&past_days=1&models=${m}`+
  '&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m,precipitation'+
  '&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day&minutely_15=precipitation'+
  '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max';
@@ -294,7 +302,7 @@ function render(){
   const codes=ix.map(i=>h.weather_code[i]).filter(ok),code=codes.length?Math.max(...codes.filter(x=>x<45||x>48),...(codes.every(x=>x>=45&&x<=48)?[45]:[0])):3;
   const mid=ix[ix.length>>1],risk=riskOf(mm,pr??0),ic=rainy(code,risk);
   return `<div class="f r${risk}${past?' past':''}${isCls?' cls':''}" data-a="${a}" title="${a}:00–${b}:00 · ${esc(DESC[code]||'')}">${lab}${icon(ic,h.is_day[mid])}<b>${r(tmin)==r(tmax)?r(tmax):r(tmin)+'–'+r(tmax)}°</b><br><span class="rain">${pr==null?'':r(pr)+'%'}${mm>=0.1?'<br>'+mm.toFixed(1)+' mm':''}</span></div>`};
- $('days').innerHTML=d.time.map((t,i)=>`<div class="d"><div class="dh">${icon(d.weather_code[i])}<span class="n">${i?fmtDay(t):'Hoy'}</span><span class="tot"><b>${r(d.temperature_2m_min[i])}° / ${r(d.temperature_2m_max[i])}°</b> · <span class="rain">${(d.precipitation_sum[i]??0).toFixed(1)} mm</span></span></div><div class="fr">${FR.map(f=>band(t,f[0],f[1])).join('')}</div></div>`).join('');
+ $('days').innerHTML=d.time.map((t,i)=>`<div class="d${i>=7?' far':''}"><div class="dh">${icon(d.weather_code[i])}<span class="n">${i?fmtDay(t):'Hoy'}</span><span class="tot"><b>${r(d.temperature_2m_min[i])}° / ${r(d.temperature_2m_max[i])}°</b> · <span class="rain">${(d.precipitation_sum[i]??0).toFixed(1)} mm</span></span></div><div class="fr">${FR.map(f=>band(t,f[0],f[1])).join('')}</div></div>`).join('');
  // en franjas de 1-2 h, cada fila arranca en la hora actual (hoy), la de la clase, o las 7:00
  if(fs<3)document.querySelectorAll('#days .fr').forEach((row,i)=>{const start=i==0?+c.time.slice(11,13):(d.time[i]===cD?cH:7);
   const cell=[...row.children].reverse().find(x=>+x.dataset.a<=Math.max(0,start-1));if(cell)row.scrollLeft=cell.offsetLeft-row.firstElementChild.offsetLeft});
@@ -305,7 +313,7 @@ function render(){
  if(!$('phour').options.length){$('phour').innerHTML=[...Array(33).keys()].map(k=>{const H=7+k/2;return `<option value="${H}">${hm(H)}</option>`}).join('');$('phour').value=pClass.h;$('pdur').value=pClass.dur;}
  verdict();
 }
-$('hours').onclick=e=>{const b=e.target.closest('.h');if(b){setHour(+b.dataset.k);document.getElementById('map').scrollIntoView({behavior:'smooth',block:'center'})}};
+$('hours').onclick=e=>{const b=e.target.closest('.h');if(b){setHour(+b.dataset.k);location.hash='partido'}};
 
 function verdict(){
  if(!data)return;
@@ -468,6 +476,11 @@ function showRadar(i){
  $('slabel').textContent=radarLabel;
 }
 
+function showTab(){const t=['partido','tiempo','dias'].includes(location.hash.slice(1))?location.hash.slice(1):'partido';
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));
+ document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
+ if(t==='partido')setTimeout(()=>map.invalidateSize(),0);window.scrollTo(0,0)}
+window.addEventListener('hashchange',showTab);showTab();
 legend();renderPlaces();load();
 setInterval(()=>{if(!document.hidden)load()},30*60*1000);
 }
